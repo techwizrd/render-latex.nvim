@@ -254,6 +254,14 @@ function M.refresh()
   require("render_latex.renderer").queue(vim.api.nvim_get_current_buf())
 end
 
+--- Sets `render.reveal_on_cursor` and re-renders the attached buffers.
+---@param enabled boolean
+function M.set_reveal(enabled)
+  vim.validate({ enabled = { enabled, "boolean" } })
+  require("render_latex.config").set_reveal_on_cursor(enabled)
+  require("render_latex.renderer").queue_attached()
+end
+
 function M.status()
   local status = require("render_latex.worker").status()
   status.install = require("render_latex.install").status()

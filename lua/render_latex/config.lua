@@ -25,6 +25,7 @@
 ---@field inline_symbols boolean
 ---@field hide_on_cmdline boolean
 ---@field live_preview boolean
+---@field reveal_on_cursor boolean
 
 ---@class render_latex.ImageOptions
 ---@field backend 'auto'|'nvim'|'kitty'
@@ -93,6 +94,7 @@ local defaults = {
     inline_symbols = true,
     hide_on_cmdline = false,
     live_preview = true,
+    reveal_on_cursor = true,
   },
   image = {
     backend = "auto",
@@ -183,6 +185,7 @@ function M.setup(opts)
     ["render.inline_symbols"] = { config.render.inline_symbols, "boolean" },
     ["render.hide_on_cmdline"] = { config.render.hide_on_cmdline, "boolean" },
     ["render.live_preview"] = { config.render.live_preview, "boolean" },
+    ["render.reveal_on_cursor"] = { config.render.reveal_on_cursor, "boolean" },
     ["render.background"] = { config.render.background, "string" },
     ["render.equation_label_format"] = { config.render.equation_label_format, "string" },
     ["tmux.install_cleanup_hooks"] = { config.tmux.install_cleanup_hooks, "boolean" },
@@ -237,6 +240,10 @@ end
 ---@param enabled boolean
 function M.set_enabled(enabled)
   config.enabled = enabled
+end
+
+function M.set_reveal_on_cursor(enabled)
+  config.render.reveal_on_cursor = enabled
 end
 
 function M.is_filetype_supported(filetype)

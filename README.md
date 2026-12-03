@@ -85,6 +85,7 @@ require("render_latex").setup({
     inline = "conceal", -- "content", "highlight", or false
     inline_symbols = true,
     live_preview = true,
+    reveal_on_cursor = true,
     hide_on_cmdline = false,
   },
 })
