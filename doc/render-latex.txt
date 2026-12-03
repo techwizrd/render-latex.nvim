@@ -94,6 +94,7 @@ Common options:
       inline = "conceal",    -- "content", "highlight", or false
       inline_symbols = true,
       live_preview = true,
+      reveal_on_cursor = true,
       hide_on_cmdline = false,
       background = "transparent",
     },
@@ -256,6 +257,14 @@ Render options:
 `render.live_preview`   While editing a focused display equation, keep the raw
                          source visible and show a live rendered preview below
                          it. Default: `true`.
+
+                                      *render-latex-render.reveal_on_cursor*
+`render.reveal_on_cursor` Show the raw source of the math under the cursor:
+                         inline math and focused display equations. Set to
+                         `false` to keep them rendered, for example while the
+                         cursor is hidden. Change it at runtime with
+                         `require("render_latex").set_reveal(enabled)`, which
+                         re-renders attached buffers. Default: `true`.
 
                                         *render-latex-render.hide_on_cmdline*
 `render.hide_on_cmdline` Hide images while command-line mode is active. Default:

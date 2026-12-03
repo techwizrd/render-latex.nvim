@@ -327,7 +327,9 @@ function M.render_inline_fallback(bufnr, ns, state, ranges)
   end
   local active = {}
 
-  for _, winid in ipairs(Util.current_tab_wins_for_buf(bufnr)) do
+  -- With reveal_on_cursor off, no window's cursor reveals the math under it
+  local wins = Config.render.reveal_on_cursor and Util.current_tab_wins_for_buf(bufnr) or {}
+  for _, winid in ipairs(wins) do
     local cursor = vim.api.nvim_win_get_cursor(winid)
     local cursor_row = cursor[1] - 1
     local cursor_col = cursor[2]

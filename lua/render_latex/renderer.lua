@@ -81,11 +81,7 @@ ImageBackend.on_change(function(status)
     return
   end
 
-  for bufnr, state in pairs(buffers) do
-    if state.attached and Util.buf_is_valid(bufnr) then
-      M.queue(bufnr)
-    end
-  end
+  M.queue_attached()
 end)
 
 local function get_buffer_state(bufnr)
@@ -644,7 +640,8 @@ end
 local function sync_focus(bufnr, indexed_equations, snapshot)
   local state = get_buffer_state(bufnr)
   local next_focused_keys = {}
-  for _, winid in ipairs(snapshot.winids) do
+  -- With reveal_on_cursor off, no window's cursor focuses the equation under it
+  for _, winid in ipairs(Config.render.reveal_on_cursor and snapshot.winids or {}) do
     local focused = find_equation_at_row(indexed_equations, snapshot.windows[winid].cursor_row)
     if focused ~= nil then
       next_focused_keys[winid] = focused.key
@@ -1342,6 +1339,15 @@ function M.queue(bufnr)
       M.render(bufnr)
     end)
   end)
+end
+
+--- Queues a render of every attached buffer.
+function M.queue_attached()
+  for bufnr, state in pairs(buffers) do
+    if state.attached and Util.buf_is_valid(bufnr) then
+      M.queue(bufnr)
+    end
+  end
 end
 
 ---@param bufnr integer
