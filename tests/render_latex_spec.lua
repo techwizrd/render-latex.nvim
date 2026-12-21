@@ -522,6 +522,85 @@ describe("render_latex.detect", function()
     assert.are.equal("inline", inline[1].text)
   end)
 
+  it("ignores deeper and mixed tab indented code", function()
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "     $$ hidden $$",
+      "  \t$$ hidden too $$",
+      "",
+      "$$ visible $$",
+    })
+    local equations = detect.scan(buf)
+    assert.are.equal(1, #equations)
+    assert.are.equal("visible", equations[1].text)
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it("invalidates a distant list continuation after its marker changes", function()
+    local buf = vim.api.nvim_create_buf(false, true)
+    local lines = { "- item" }
+    for _ = 1, 80 do
+      lines[#lines + 1] = "  continuation"
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = "    $$ x $$"
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    local equations = detect.scan(buf)
+    assert.are.equal(1, #equations)
+    vim.api.nvim_buf_set_lines(buf, 0, 1, false, { "plain" })
+    local updated = detect.update(equations, buf, 0, 0, 0)
+    assert.are.equal(0, #updated)
+    assert.are.same(detect.scan(buf), updated)
+    vim.api.nvim_buf_delete(buf, { force = true })
+  end)
+
+  it("finds math on list item lines indented four spaces", function()
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "- topic",
+      "  - question  ",
+      "    $$ visible $$",
+      "  - another question  ",
+      "    *(answer with $inline$)*",
+    })
+
+    local equations = detect.scan(buf)
+    local inline = detect.inline(buf)
+
+    assert.are.equal(1, #equations)
+    assert.are.equal("visible", equations[1].text)
+    assert.are.equal(1, #inline)
+    assert.are.equal("inline", inline[1].text)
+  end)
+
+  it("ignores lines indented four spaces when the markdown parser is unavailable", function()
+    local previous_detect = package.loaded["render_latex.detect"]
+    local previous_parse = vim.treesitter.query.parse
+    vim.treesitter.query.parse = function(lang, query)
+      if lang == "markdown" then
+        error("missing parser")
+      end
+      return previous_parse(lang, query)
+    end
+    package.loaded["render_latex.detect"] = nil
+
+    local ok, fallback_detect = pcall(require, "render_latex.detect")
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "- question",
+      "    $$ hidden $$",
+      "$$ visible $$",
+    })
+    local equations = ok and fallback_detect.scan(buf) or {}
+
+    package.loaded["render_latex.detect"] = previous_detect
+    vim.treesitter.query.parse = previous_parse
+
+    assert.is_true(ok)
+    assert.are.equal(1, #equations)
+    assert.are.equal("visible", equations[1].text)
+  end)
+
   it("finds display math inside nested blockquotes", function()
     local buf = vim.api.nvim_create_buf(false, true)
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
