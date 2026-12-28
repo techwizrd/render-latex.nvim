@@ -137,6 +137,22 @@ make run-worker
 
 Normal users should not need Rust. The plugin downloads prebuilt workers from GitHub releases when available, so avoid adding source-build requirements to normal install paths.
 
+For editing work, `make bench-editing` measures prose, equation, and delimiter
+edits on an 8,120-line note. It reports whole-buffer reads and parser requests
+alongside timings. Use `RENDER_LATEX_BENCH_NO_PLUGIN=1 make bench-editing` for
+the buffer-edit baseline, or set `RENDER_LATEX_BENCH_ROOT` to a separate checkout
+to compare implementations. This isolates detection work; also compare real
+insert-mode input in Ghostty directly and through tmux, with the plugin absent,
+before making claims about editing latency.
+Keep Markdown highlighting and other editor settings identical across comparisons.
+Record CPU per typing burst and event-loop jitter too: the first editor event can
+precede expensive redraw work.
+Verify identical detected equations before comparing timings. In particular,
+delimiter edits may need Tree-sitter to recognize a closing marker followed by
+text; skipping those matches does not establish a performance improvement.
+The benchmark reports stable equation fingerprints for the edited and restored
+states; these should match between the reference and candidate implementations.
+
 ## Compatibility Policy
 
 `render-latex.nvim` should compose with Markdown plugins instead of rewriting their state.

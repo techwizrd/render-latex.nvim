@@ -1,4 +1,4 @@
-.PHONY: test lint actionlint format typecheck check build-worker run-worker rustfmt clippy rust-test smoke-worker smoke-base smoke-long-note smoke-light-theme smoke-obsidian smoke-render-markdown smoke-render-markdown-rich smoke-jupynvim smoke-doctor smoke-health smoke-help smoke-integrations smoke-repros
+.PHONY: test lint actionlint format typecheck check build-worker run-worker rustfmt clippy rust-test smoke-worker bench-editing smoke-base smoke-long-note smoke-light-theme smoke-obsidian smoke-render-markdown smoke-render-markdown-rich smoke-jupynvim smoke-doctor smoke-health smoke-help smoke-integrations smoke-repros
 
 test:
 	nvim -l tests/minit.lua --minitest $(FILE)
@@ -35,6 +35,9 @@ rust-test:
 	cargo test --locked --package render-latex-worker
 
 PYTHON ?= python3
+bench-editing:
+	nvim --headless -u NONE -l tests/editing_bench.lua
+
 smoke-worker: build-worker
 	$(PYTHON) tests/worker_smoke.py target/release/render-latex-worker
 

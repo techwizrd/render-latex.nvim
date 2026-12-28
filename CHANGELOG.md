@@ -9,6 +9,7 @@ This project follows a practical changelog format inspired by [Keep a Changelog]
 ### Fixed
 
 - Moved the rolling `unreleased` tag after publishing worker assets so source archives match the published build.
+- Reduced editing overhead in long notes by reusing Markdown scan context for same-height ordinary edits while retaining conservative rescans for structural changes.
 
 ### Changed
 

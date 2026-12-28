@@ -782,13 +782,39 @@ function M.update(equations, bufnr, start_row, old_end_row, new_end_row)
       return M.scan(bufnr)
     end
   end
-  for _, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, start_row, new_end_row + 1, false)) do
+  local replacement = vim.api.nvim_buf_get_lines(bufnr, start_row, new_end_row + 1, false)
+  for _, line in ipairs(replacement) do
     if changes_multiline_context(line) then
       return M.scan(bufnr)
     end
   end
   local line_count = vim.api.nvim_buf_line_count(bufnr)
   local line_delta = new_end_row - old_end_row
+  -- Ordinary character edits cannot change the cached fence/comment/table context.
+  -- Keep structural and indentation edits on the conservative rebuild path.
+  local reuse_context = line_delta == 0
+  if reuse_context then
+    for index, line in ipairs(replacement) do
+      local old_line = previous.lines[start_row + index]
+      if
+        old_line:find("|", 1, true)
+        or line:find("|", 1, true)
+        or old_line:match("^    %S")
+        or old_line:match("^\t%S")
+        or line:match("^    %S")
+        or line:match("^\t%S")
+      then
+        reuse_context = false
+        break
+      end
+    end
+  end
+  if reuse_context then
+    for index, line in ipairs(replacement) do
+      previous.lines[start_row + index] = line
+    end
+    previous.tick = tick
+  end
   local mapped = {}
   for _, equation in ipairs(equations) do
     local next_equation = equation
