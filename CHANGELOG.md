@@ -9,6 +9,7 @@ This project follows a practical changelog format inspired by [Keep a Changelog]
 ### Fixed
 
 - Moved the rolling `unreleased` tag after publishing worker assets so source archives match the published build.
+- Kept oversized equation images inside their window and source-provided bounds by revealing editable source until enough horizontal space is available.
 - Reduced editing overhead in long notes by reusing Markdown scan context for same-height ordinary edits while retaining conservative rescans for structural changes.
 
 ### Changed

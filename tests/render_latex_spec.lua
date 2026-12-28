@@ -3203,6 +3203,7 @@ describe("render_latex.renderer", function()
     local previous_visible_text_bounds = viewport.visible_text_bounds
     local previous_readblob = vim.fn.readblob
     local previous_screenpos = vim.fn.screenpos
+    local previous_image_bounds = sources.image_bounds
     local captured_opts
     local test_buf
     local live_images = {}
@@ -3270,7 +3271,17 @@ describe("render_latex.renderer", function()
       return "png"
     end
     vim.fn.screenpos = function()
-      return { row = opts.position_unavailable and 0 or 1, col = 1, endcol = 1, curscol = 1 }
+      return {
+        row = opts.position_unavailable and 0 or 1,
+        col = opts.position_col or 1,
+        endcol = opts.position_col or 1,
+        curscol = opts.position_col or 1,
+      }
+    end
+    if opts.image_width then
+      sources.image_bounds = function()
+        return { start_col = opts.position_col or 1, width = opts.image_width }
+      end
     end
 
     local ok, err = pcall(function()
@@ -3310,6 +3321,7 @@ describe("render_latex.renderer", function()
     viewport.visible_text_bounds = previous_visible_text_bounds
     vim.fn.readblob = previous_readblob
     vim.fn.screenpos = previous_screenpos
+    sources.image_bounds = previous_image_bounds
     config.setup()
 
     if not ok then
@@ -3364,8 +3376,30 @@ describe("render_latex.renderer", function()
     end
   end)
 
+  it("reveals oversized equations and restores images when horizontal space returns", function()
+    for _, options in ipairs({
+      { image_width = 10, expect_no_image = true },
+      { image_width = 1000, position_col = vim.o.columns - 10, expect_no_image = true },
+    }) do
+      with_jupynvim_render(options, function(buf, _, live_images)
+        for _, mark in
+          ipairs(vim.api.nvim_buf_get_extmarks(buf, config.ns, 0, -1, { details = true }))
+        do
+          assert.is_nil(mark[4].conceal)
+          assert.is_nil(mark[4].virt_lines)
+        end
+        options.image_width, options.position_col = 80, 1
+        renderer.refresh_visible(buf)
+        assert.are.equal(1, vim.tbl_count(live_images))
+        options.image_width = 10
+        renderer.refresh_visible(buf)
+        assert.are.equal(0, vim.tbl_count(live_images))
+      end)
+    end
+  end)
+
   it("keeps successful split placements and reveals source if every split fails", function()
-    with_jupynvim_render({}, function(buf, _, live_images)
+    with_jupynvim_render({ width_px = 100 }, function(buf, _, live_images)
       local split
       local ok, err = pcall(function()
         vim.cmd("vsplit")

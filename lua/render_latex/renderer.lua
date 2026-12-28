@@ -767,10 +767,12 @@ local function collect_window_snapshot(bufnr, viewport_state, prefetch)
   for _, winid in ipairs(Util.current_tab_wins_for_buf(bufnr)) do
     local top, bottom = Viewport.viewport_range(viewport_state, winid, prefetch)
     local text_top, text_bottom = Viewport.visible_text_bounds(winid)
+    local width = vim.api.nvim_win_get_width(winid)
     snapshot.winids[#snapshot.winids + 1] = winid
     snapshot.ranges[#snapshot.ranges + 1] = { top = top, bottom = bottom }
     snapshot.windows[winid] = {
-      width = vim.api.nvim_win_get_width(winid),
+      width = width,
+      right = vim.api.nvim_win_get_position(winid)[2] + width,
       text_top = text_top,
       text_bottom = text_bottom,
       cursor_row = vim.api.nvim_win_get_cursor(winid)[1] - 1,
@@ -863,8 +865,11 @@ local function update_image(bufnr, winid, equation, meta, backend, window, previ
   state.placements[winid] = state.placements[winid] or {}
 
   local bounds = Sources.image_bounds(bufnr, winid, window, position)
-  local width = math.max(1, bounds.width or window.width)
   local start_col = bounds.start_col or position.col
+  local width = math.min(bounds.width or window.width, window.right - start_col + 1)
+  if meta.width_cells > width then
+    return false
+  end
   local col = start_col + math.max(0, math.floor((width - meta.width_cells) / 2))
   local opts = {
     row = row,
