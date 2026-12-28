@@ -35,6 +35,10 @@ rust-test:
 	cargo test --locked --package render-latex-worker
 
 PYTHON ?= python3
+.PHONY: smoke-terminal-input
+smoke-terminal-input:
+	$(PYTHON) tests/terminal_input_smoke.py nvim
+
 bench-editing:
 	nvim --headless -u NONE -l tests/editing_bench.lua
 

@@ -9,12 +9,18 @@ This project follows a practical changelog format inspired by [Keep a Changelog]
 ### Fixed
 
 - Moved the rolling `unreleased` tag after publishing worker assets so source archives match the published build.
+- Skipped graphics queries on Neovim older than 0.12 to prevent terminal replies from being inserted into buffers; known compatible terminals retain ordinary rendering.
+- Accepted Kitty graphics replies without the terminator stripped by Neovim, restoring graphics detection and optional feature diagnostics.
 - Kept oversized equation images inside their window and source-provided bounds by revealing editable source until enough horizontal space is available.
 - Reduced editing overhead in long notes by reusing Markdown scan context for same-height ordinary edits while retaining conservative rescans for structural changes.
 
 ### Changed
 
 - Updated RaTeX to 0.1.16 at revision `505481a`, including corrected vector-arrow placement, operator spacing, radical-bar drawing, reduced parser cloning, and the earlier equation-tag fixes and dependency cleanup. Render caches regenerate for the new revision.
+
+### Added
+
+- Added cached Kitty feature diagnostics to status, doctor, and health, with unknown results preserving existing rendering.
 
 ## 0.1.0-rc5 - 2026-10-17
 

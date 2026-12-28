@@ -153,6 +153,11 @@ text; skipping those matches does not establish a performance improvement.
 The benchmark reports stable equation fingerprints for the edited and restored
 states; these should match between the reference and candidate implementations.
 
+On POSIX systems, `make smoke-terminal-input` runs a real Neovim TUI in a PTY and
+simulates graphics replies. It checks that source remains unchanged and graphics
+queries are suppressed on Neovim older than 0.12. Run it on affected Neovim
+versions when changing terminal probing.
+
 ## Compatibility Policy
 
 `render-latex.nvim` should compose with Markdown plugins instead of rewriting their state.

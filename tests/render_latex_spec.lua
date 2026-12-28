@@ -2533,6 +2533,7 @@ describe("render_latex.image_backend", function()
   local previous_img
   local previous_executable
   local previous_tmux_option
+  local previous_query_support
 
   before_each(function()
     previous_kitty = vim.env.KITTY_WINDOW_ID
@@ -2546,6 +2547,10 @@ describe("render_latex.image_backend", function()
     previous_img = vim.ui.img
     previous_executable = vim.fn.executable
     previous_tmux_option = tmux.option
+    previous_query_support = compat.supports_graphics_queries
+    compat.supports_graphics_queries = function()
+      return true
+    end
     image_backend.reset_for_tests()
     config.setup()
   end)
@@ -2562,7 +2567,9 @@ describe("render_latex.image_backend", function()
     vim.ui.img = previous_img
     vim.fn.executable = previous_executable
     tmux.option = previous_tmux_option
+    compat.supports_graphics_queries = previous_query_support
     image_backend.reset_for_tests()
+    require("render_latex.graphics_capabilities").reset_for_tests()
     config.setup()
   end)
 
@@ -2579,6 +2586,27 @@ describe("render_latex.image_backend", function()
     assert.is_truthy(backend)
     assert.are.equal("nvim", name)
     assert.is_nil(reason)
+  end)
+
+  it("avoids unsafe queries while preserving known terminal rendering", function()
+    compat.supports_graphics_queries = function()
+      return false
+    end
+    config.setup({ image = { backend = "kitty" } })
+    vim.env.KITTY_WINDOW_ID = nil
+    vim.env.WEZTERM_EXECUTABLE = nil
+    vim.env.GHOSTTY_RESOURCES_DIR = nil
+    vim.env.TERM = "xterm-256color"
+    vim.env.TERM_PROGRAM = "unknown"
+    vim.env.TMUX = nil
+    vim.api.nvim_ui_send = function()
+      error("must not query an unsafe TUI")
+    end
+    assert.is_nil(image_backend.get())
+    assert.is_false(image_backend.status().kitty_probing)
+    image_backend.probe_capabilities()
+    vim.env.TERM_PROGRAM = "ghostty"
+    assert.is_truthy(image_backend.get())
   end)
 
   it("reports unavailable explicit nvim backend without vim.ui.img", function()
@@ -2905,7 +2933,7 @@ describe("render_latex.image_backend", function()
     assert.is_false(image_backend.status().kitty_probing)
   end)
 
-  it("accepts the Neovim 0.10 TermResponse string shape", function()
+  it("accepts string-shaped TermResponse events", function()
     local sent = {}
     config.setup({ image = { backend = "kitty" } })
     vim.env.KITTY_WINDOW_ID = nil
@@ -2927,6 +2955,53 @@ describe("render_latex.image_backend", function()
     assert.is_truthy(image_backend.get())
     assert.is_false(image_backend.status().kitty_probing)
   end)
+
+  it("rejects error replies even when the graphics request id matches", function()
+    local sent
+    config.setup({ image = { backend = "kitty" } })
+    vim.env.KITTY_WINDOW_ID = nil
+    vim.env.WEZTERM_EXECUTABLE = nil
+    vim.env.GHOSTTY_RESOURCES_DIR = nil
+    vim.env.TERM = "xterm-direct"
+    vim.env.TERM_PROGRAM = "unknown"
+    vim.env.TMUX = nil
+    vim.api.nvim_ui_send = function(sequence)
+      sent = sequence
+    end
+    image_backend.get()
+    local id = sent:match("i=(%d+)")
+    vim.api.nvim_exec_autocmds("TermResponse", {
+      data = { sequence = "\027_Gp=1,i=" .. id .. ";EINVAL: invalid data" },
+    })
+    assert.is_nil(image_backend.get())
+    assert.is_false(image_backend.status().kitty_probing)
+  end)
+
+  for _, shape in ipairs({ "string", "table" }) do
+    it("detects graphics from stripped replies in " .. shape .. " event data", function()
+      local sent = {}
+      config.setup({ image = { backend = "kitty" } })
+      vim.env.KITTY_WINDOW_ID = nil
+      vim.env.WEZTERM_EXECUTABLE = nil
+      vim.env.GHOSTTY_RESOURCES_DIR = nil
+      vim.env.TERM = "xterm-direct"
+      vim.env.TERM_PROGRAM = "unknown"
+      vim.env.TMUX = nil
+      vim.api.nvim_ui_send = function(sequence)
+        sent[#sent + 1] = sequence
+      end
+      assert.is_nil(image_backend.get())
+      local id = sent[1]:match("i=(%d+)")
+      vim.api.nvim_exec_autocmds("TermResponse", { data = { sequence = "\027_Gi=999;OK" } })
+      assert.is_true(image_backend.status().kitty_probing)
+      local response = "\027_Gp=1,i=" .. id .. ";OK"
+      local data = shape == "table" and { sequence = response } or response
+      vim.api.nvim_exec_autocmds("TermResponse", { data = data })
+      assert.is_truthy(image_backend.get())
+      assert.is_false(image_backend.status().kitty_probing)
+      assert.are.equal(1, #sent)
+    end)
+  end
 end)
 
 describe("render_latex.image_backends.kitty", function()

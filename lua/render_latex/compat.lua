@@ -54,6 +54,11 @@ function M.is_supported()
   return #M.missing_required() == 0
 end
 
+function M.supports_graphics_queries()
+  -- Older TUIs can treat APC replies as keystrokes and modify the buffer.
+  return vim.fn.has("nvim-0.12") == 1
+end
+
 function M.supports_eol_right_align()
   if supports_eol_right_align ~= nil then
     return supports_eol_right_align

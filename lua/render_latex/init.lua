@@ -219,6 +219,7 @@ function M.setup(opts)
   M.did_setup = true
   vim.schedule(function()
     Install.ensure_installed_async()
+    require("render_latex.image_backend").probe_capabilities()
   end)
   if Config.tmux.install_cleanup_hooks then
     require("render_latex.tmux").install_cleanup_hooks()
@@ -319,6 +320,9 @@ function M.doctor_lines()
     "vim.ui.img available: " .. tostring(backend.builtin_available),
     "kitty available: " .. tostring(backend.kitty_available),
     "kitty probing: " .. tostring(backend.kitty_probing),
+    "kitty placeholders: " .. backend.capabilities.placeholders,
+    "kitty relative placements: " .. backend.capabilities.relative,
+    "kitty transient images: " .. backend.capabilities.transient,
     "tmux detected: " .. tostring(backend.tmux),
     "tmux passthrough: " .. tostring(backend.tmux_passthrough),
     "foreground: "
