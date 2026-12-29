@@ -9,8 +9,10 @@ This project follows a practical changelog format inspired by [Keep a Changelog]
 ### Fixed
 
 - Moved the rolling `unreleased` tag after publishing worker assets so source archives match the published build.
+- Restricted Kitty cleanup to this plugin's image IDs and freed deleted image data.
 - Skipped graphics queries on Neovim older than 0.12 to prevent terminal replies from being inserted into buffers; known compatible terminals retain ordinary rendering.
 - Accepted Kitty graphics replies without the terminator stripped by Neovim, restoring graphics detection and optional feature diagnostics.
+- Prevented Kitty image and placement ID collisions during long sessions, including 24-bit wraparound, and released ID reservations during cleanup.
 - Kept oversized equation images inside their window and source-provided bounds by revealing editable source until enough horizontal space is available.
 - Reduced editing overhead in long notes by reusing Markdown scan context for same-height ordinary edits while retaining conservative rescans for structural changes.
 

@@ -3,12 +3,14 @@ local bit = require("bit")
 local M = {}
 
 local state = {}
-local next_counter = 30
+local next_id = nil
+local allocated_ids = {}
+local allocated_count = 0
+local MAX_ID = 0xFFFFFF
 local pid_bits = 10
 local cached_pid = nil
 local batch_depth = 0
 local batch_queue = {}
-
 local function current_pid_bits()
   if cached_pid ~= nil then
     return cached_pid
@@ -20,8 +22,26 @@ local function current_pid_bits()
 end
 
 local function generate_id()
-  next_counter = next_counter + 1
-  return bit.bor(bit.lshift(current_pid_bits(), 24 - pid_bits), next_counter)
+  if next_id == nil then
+    next_id = bit.lshift(current_pid_bits(), 24 - pid_bits) + 30
+  end
+  if allocated_count == MAX_ID then
+    error("Kitty graphics ID capacity exhausted; close rendered buffers before retrying")
+  end
+  -- The PID is a starting offset, not a bitfield that can overlap the counter.
+  repeat
+    next_id = next_id % MAX_ID + 1
+  until not allocated_ids[next_id]
+  allocated_ids[next_id] = true
+  allocated_count = allocated_count + 1
+  return next_id
+end
+
+local function release_id(id)
+  if id ~= nil and allocated_ids[id] then
+    allocated_ids[id] = nil
+    allocated_count = allocated_count - 1
+  end
 end
 
 local function seq(control, payload)
@@ -133,14 +153,25 @@ end
 function M.set(data_or_id, opts)
   opts = opts or {}
   if type(data_or_id) == "string" then
-    local img_id = generate_id()
-    local placement_id = generate_id()
-    transmit(img_id, data_or_id)
-    place(img_id, placement_id, opts)
-    state[placement_id] = {
-      img_id = img_id,
+    local placement_id
+    local entry = {
       opts = vim.deepcopy(opts),
     }
+    local ok, err = pcall(function()
+      entry.img_id = generate_id()
+      placement_id = generate_id()
+      transmit(entry.img_id, data_or_id)
+      place(entry.img_id, placement_id, entry.opts)
+    end)
+    if not ok then
+      if entry.img_id ~= nil then
+        pcall(send_batched, seq({ a = "d", d = "I", i = entry.img_id, q = 2 }))
+      end
+      release_id(entry.img_id)
+      release_id(placement_id)
+      error(err)
+    end
+    state[placement_id] = entry
     return placement_id
   end
 
@@ -160,9 +191,15 @@ end
 function M.del(id)
   if id == math.huge then
     local has_ids = next(state) ~= nil
-    state = {}
-    if has_ids then
-      send_batched(seq({ a = "d", d = "A", q = "2" }))
+    local failure
+    for owned_id in pairs(state) do
+      local ok, err = pcall(M.del, owned_id)
+      if not ok and failure == nil then
+        failure = err
+      end
+    end
+    if failure ~= nil then
+      error(failure)
     end
     return has_ids
   end
@@ -172,8 +209,13 @@ function M.del(id)
     return false
   end
 
-  send_batched(seq({ a = "d", d = "i", i = entry.img_id, q = "2" }))
+  release_id(entry.img_id)
+  release_id(id)
   state[id] = nil
+  local sent, send_err = pcall(send_batched, seq({ a = "d", d = "I", i = entry.img_id, q = "2" }))
+  if not sent then
+    error(send_err)
+  end
   return true
 end
 
