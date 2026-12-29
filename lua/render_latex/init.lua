@@ -93,6 +93,10 @@ local function register_autocmds()
   vim.api.nvim_create_autocmd("ColorScheme", {
     group = Config.augroup,
     callback = function()
+      local kitty = package.loaded["render_latex.image_backends.kitty"]
+      if kitty ~= nil then
+        kitty.restore_highlights()
+      end
       if update_transient_ui_suppression(false) then
         queue_visible_buffers()
       end
