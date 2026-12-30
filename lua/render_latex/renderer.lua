@@ -878,7 +878,34 @@ local function update_image(bufnr, winid, equation, meta, backend, window, previ
     height = meta.height_cells,
     zindex = Config.image.zindex,
   }
-  local placement_fingerprint = table.concat({ opts.row, opts.col, opts.width, opts.height }, ":")
+  local kitty = backend ~= nil and backend == package.loaded["render_latex.image_backends.kitty"]
+  if kitty then
+    opts.anchor_buf = false
+  end
+  local capabilities = require("render_latex.graphics_capabilities")
+  if
+    kitty
+    and Config.image.placement == "placeholder"
+    and Config.conceal
+    and vim.o.termguicolors
+    and not preview
+    and capabilities.supports("placeholders")
+    and capabilities.supports("relative")
+  then
+    opts.anchor_buf = bufnr
+    opts.anchor_win = winid
+    opts.anchor_row = equation.start_row
+    opts.anchor_offset = col - position.col
+  end
+  local placement_fingerprint = table.concat({
+    opts.row,
+    opts.col,
+    opts.width,
+    opts.height,
+    preview and 1 or 0,
+    opts.anchor_row or -1,
+    opts.anchor_buf and 1 or 0,
+  }, ":")
   if backend == nil then
     local _, _, reason = ImageBackend.get()
     if last_backend_warning ~= reason then

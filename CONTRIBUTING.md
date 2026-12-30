@@ -137,6 +137,14 @@ make run-worker
 
 Normal users should not need Rust. The plugin downloads prebuilt workers from GitHub releases when available, so avoid adding source-build requirements to normal install paths.
 
+For graphics placement work, `make bench-graphics` measures client-side protocol
+work with terminal output stubbed. It does not measure terminal draw latency.
+Use `nvim -u repro/terminal_graphics.lua repro/long-note.md` for an interactive
+placeholder-placement repro. Check `:RenderLatex doctor`: unknown capabilities
+deliberately retain absolute placement, including inside tmux. Test scrolling,
+splits, source reveal, resize, theme changes, and cleanup in a real terminal before
+changing defaults.
+
 For editing work, `make bench-editing` measures prose, equation, and delimiter
 edits on an 8,120-line note. It reports whole-buffer reads and parser requests
 alongside timings. Use `RENDER_LATEX_BENCH_NO_PLUGIN=1 make bench-editing` for

@@ -327,6 +327,7 @@ function M.doctor_lines()
     "kitty placeholders: " .. backend.capabilities.placeholders,
     "kitty relative placements: " .. backend.capabilities.relative,
     "kitty transient images: " .. backend.capabilities.transient,
+    "requested image placement: " .. backend.placement,
     "tmux detected: " .. tostring(backend.tmux),
     "tmux passthrough: " .. tostring(backend.tmux_passthrough),
     "foreground: "

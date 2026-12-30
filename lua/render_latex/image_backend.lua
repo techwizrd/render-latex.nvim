@@ -250,6 +250,7 @@ function M.status()
     kitty_probing = probe.pending,
     tmux_passthrough = tmux_passthrough_enabled(),
     capabilities = require("render_latex.graphics_capabilities").status(),
+    placement = Config.image.placement,
   }
 end
 

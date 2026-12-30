@@ -1,4 +1,4 @@
-.PHONY: test lint actionlint format typecheck check build-worker run-worker rustfmt clippy rust-test smoke-worker bench-editing smoke-base smoke-long-note smoke-light-theme smoke-obsidian smoke-render-markdown smoke-render-markdown-rich smoke-jupynvim smoke-doctor smoke-health smoke-help smoke-integrations smoke-repros
+.PHONY: test lint actionlint format typecheck check build-worker run-worker rustfmt clippy rust-test smoke-worker bench-graphics bench-editing smoke-base smoke-long-note smoke-light-theme smoke-obsidian smoke-render-markdown smoke-render-markdown-rich smoke-jupynvim smoke-doctor smoke-health smoke-help smoke-integrations smoke-repros
 
 test:
 	nvim -l tests/minit.lua --minitest $(FILE)
@@ -38,6 +38,9 @@ PYTHON ?= python3
 .PHONY: smoke-terminal-input
 smoke-terminal-input:
 	$(PYTHON) tests/terminal_input_smoke.py nvim
+
+bench-graphics:
+	nvim --headless -u NONE -l tests/graphics_bench.lua
 
 bench-editing:
 	nvim --headless -u NONE -l tests/editing_bench.lua
