@@ -6,6 +6,8 @@ This project follows a practical changelog format inspired by [Keep a Changelog]
 
 ## Unreleased
 
+## 0.1.0-rc6 - 2026-12-31
+
 ### Fixed
 
 - Moved the rolling `unreleased` tag after publishing worker assets so source archives match the published build.
@@ -21,7 +23,7 @@ This project follows a practical changelog format inspired by [Keep a Changelog]
 
 ### Changed
 
-- Updated RaTeX to 0.1.16 at revision `505481a`, including corrected vector-arrow placement, operator spacing, radical-bar drawing, reduced parser cloning, and the earlier equation-tag fixes and dependency cleanup. Render caches regenerate for the new revision.
+- Updated RaTeX to 0.1.16 at revision `505481a`, including corrected vector-arrow placement, operator spacing, radical-bar drawing, reduced parser cloning, and the earlier equation-tag fixes and dependency cleanup. Existing render caches regenerate when upgrading to this revision.
 
 ### Added
 
