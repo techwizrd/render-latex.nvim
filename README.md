@@ -97,6 +97,20 @@ vim.opt.conceallevel = 2
 vim.opt.concealcursor = "nc"
 ```
 
+For experimental text-anchored Kitty image placement, set
+`image = { backend = "kitty", placement = "placeholder" }`. It requires confirmed
+Unicode placeholder and relative-placement support; unknown or unsupported
+capabilities use ordinary placement. It also requires `termguicolors` for image
+IDs. Check `:RenderLatex doctor` for capability
+results. Feature probes run once during setup, outside rendering, and are skipped
+inside tmux and on Neovim older than 0.12, whose TUI cannot safely consume graphics
+replies. Known compatible terminals still render normally on those versions.
+Focused live previews and unconcealed equations keep ordinary
+placement. The default remains `placement = "absolute"`.
+
+When the terminal confirms transient-image support, focused live previews carry
+a short-lived usage hint. Other images and the worker's disk cache are unchanged.
+
 If you pin plugin versions, pin the worker release too:
 
 ```lua

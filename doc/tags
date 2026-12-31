@@ -22,11 +22,12 @@ render-latex-file_types	render-latex.txt	/*render-latex-file_types*
 render-latex-image.backend	render-latex.txt	/*render-latex-image.backend*
 render-latex-image.cell_height_px	render-latex.txt	/*render-latex-image.cell_height_px*
 render-latex-image.cell_width_px	render-latex.txt	/*render-latex-image.cell_width_px*
+render-latex-image.placement	render-latex.txt	/*render-latex-image.placement*
 render-latex-image.zindex	render-latex.txt	/*render-latex-image.zindex*
-render-latex-integrations.jupynvim.enabled	render-latex.txt	/*render-latex-integrations.jupynvim.enabled*
 render-latex-install.auto	render-latex.txt	/*render-latex-install.auto*
 render-latex-install.repository	render-latex.txt	/*render-latex-install.repository*
 render-latex-install.version	render-latex.txt	/*render-latex-install.version*
+render-latex-integrations.jupynvim.enabled	render-latex.txt	/*render-latex-integrations.jupynvim.enabled*
 render-latex-introduction	render-latex.txt	/*render-latex-introduction*
 render-latex-jupynvim	render-latex.txt	/*render-latex-jupynvim*
 render-latex-max_file_lines	render-latex.txt	/*render-latex-max_file_lines*

@@ -26,7 +26,8 @@ def smoke(binary, cache_root, windows_fallback=False):
         {"id": 2, "method": "render", "params": {"formula": r"\frac{1}{2}+\sqrt{x}"}},
         {"id": 3, "method": "render", "params": {"formula": r"\renderLatexUnknownCommand"}},
         {"id": 4, "method": "render", "params": {"formula": r"\slashed{p}+\centernot\implies"}},
-        {"id": 5, "method": "shutdown"},
+        {"id": 5, "method": "render", "params": {"formula": r"\vec{v}+\log n+\sqrt{x}+\frac{1}{2}"}},
+        {"id": 6, "method": "shutdown"},
     ]
     frames = []
     for request in requests:
@@ -49,11 +50,11 @@ def smoke(binary, cache_root, windows_fallback=False):
             raise RuntimeError("worker returned an incomplete response")
         responses.append(json.loads(body[:length]))
         remaining = body[length:]
-    assert [item["id"] for item in responses] == [1, 2, 3, 4, 5], responses
+    assert [item["id"] for item in responses] == [request["id"] for request in requests], responses
     assert responses[0]["result"]["diagnostics"] == "pong", responses[0]
     assert responses[2]["error"]["message"], responses[2]
-    assert responses[4]["error"] is None, responses[4]
-    for index in (1, 3):
+    assert responses[-1]["error"] is None, responses[-1]
+    for index in (1, 3, 4):
         response = responses[index]
         assert response["error"] is None, response
         value = response["result"]

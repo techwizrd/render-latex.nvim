@@ -270,6 +270,24 @@ Image options:
                                                  *render-latex-image.zindex*
 `image.zindex`           Z-index for image placement. Default: `60`.
 
+                                              *render-latex-image.placement*
+`image.placement`        `"absolute"` (default) or experimental `"placeholder"`.
+                        Placeholder placement uses a text anchor and relative
+                        Kitty placement only when both capabilities are confirmed.
+                        Unknown or unsupported capabilities use absolute placement.
+                        Requires 'termguicolors' to encode placeholder image IDs.
+                        It applies to concealed display equations, not focused
+                        live previews. Set image.backend = "kitty" to select it
+                        when a built-in Neovim image API is also available.
+
+Doctor, status, and health report placeholders, relative placements, and transient
+image support as supported, unsupported, or unknown. Queries run once during setup
+outside rendering and are skipped inside tmux and on Neovim older than 0.12 to
+avoid graphics replies being interpreted as typed input. Known compatible terminals
+still render on older Neovim. Older terminals may render images
+correctly while reporting unknown optional capabilities. Focused live previews use
+the transient-image hint only with confirmed support.
+
                                           *render-latex-image.cell_width_px*
 `image.cell_width_px`    Fallback terminal cell width in pixels for Kitty
                          placement. Default: `10`.

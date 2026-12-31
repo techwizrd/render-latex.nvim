@@ -26,6 +26,9 @@ function M.check()
   end
 
   local backend = ImageBackend.status()
+  for _, feature in ipairs({ "placeholders", "relative", "transient" }) do
+    vim.health.info("Kitty " .. feature .. ": " .. backend.capabilities[feature])
+  end
   if backend.available then
     vim.health.ok("image backend: " .. backend.name)
   elseif backend.kitty_probing then

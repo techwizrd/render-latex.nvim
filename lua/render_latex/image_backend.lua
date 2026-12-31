@@ -2,6 +2,7 @@ local Config = require("render_latex.config")
 
 local M = {}
 local listeners = {}
+local probe_timer
 local probe = {
   status = "unknown",
   pending = false,
@@ -92,6 +93,13 @@ local function notify_listeners(status)
 end
 
 local function cleanup_probe()
+  if probe_timer ~= nil then
+    if not probe_timer:is_closing() then
+      probe_timer:stop()
+      probe_timer:close()
+    end
+    probe_timer = nil
+  end
   if probe.autocmd ~= nil then
     pcall(vim.api.nvim_del_autocmd, probe.autocmd)
     probe.autocmd = nil
@@ -110,7 +118,13 @@ local function finish_probe(status)
 end
 
 local function start_probe()
-  if is_tmux() or probe.pending or probe.status ~= "unknown" or not can_send_kitty() then
+  if
+    not require("render_latex.compat").supports_graphics_queries()
+    or is_tmux()
+    or probe.pending
+    or probe.status ~= "unknown"
+    or not can_send_kitty()
+  then
     return
   end
 
@@ -123,22 +137,34 @@ local function start_probe()
       if type(sequence) ~= "string" then
         return
       end
-      local response_id = tonumber(sequence:match("\027_Gi=(%d+);"))
-      if response_id == request_id then
-        finish_probe("supported")
-        return
+      -- Neovim strips the terminator from TermResponse sequences.
+      if sequence:sub(-2) ~= "\027\\" then
+        sequence = sequence .. "\027\\"
+      end
+      for control, message in sequence:gmatch("\027_G([^;\027]*);([^\027]*)\027\\") do
+        local response_id = tonumber(("," .. control):match(",i=(%d+)"))
+        if response_id == request_id then
+          finish_probe(message == "OK" and "supported" or "unsupported")
+          return
+        end
       end
 
       -- The DA response can arrive before the graphics response in compatible terminals.
     end,
   })
 
+  probe_timer = vim.uv.new_timer()
+  local active_timer = probe_timer
+  probe_timer:start(
+    PROBE_TIMEOUT_MS,
+    0,
+    vim.schedule_wrap(function()
+      if probe.pending and probe_timer == active_timer then
+        finish_probe("unsupported")
+      end
+    end)
+  )
   send_kitty(("\027_Gi=%d,s=1,v=1,a=q,t=d,f=24;AAAA\027\\\027[c"):format(request_id))
-  vim.defer_fn(function()
-    if probe.pending and probe.request_id == request_id then
-      finish_probe("unsupported")
-    end
-  end, PROBE_TIMEOUT_MS)
 end
 
 local function kitty_supported()
@@ -223,7 +249,15 @@ function M.status()
     kitty_available = kitty_supported(),
     kitty_probing = probe.pending,
     tmux_passthrough = tmux_passthrough_enabled(),
+    capabilities = require("render_latex.graphics_capabilities").status(),
+    placement = Config.image.placement,
   }
+end
+
+function M.probe_capabilities()
+  if can_send_kitty() and not is_tmux() then
+    require("render_latex.graphics_capabilities").start(send_kitty)
+  end
 end
 
 function M.on_change(listener)

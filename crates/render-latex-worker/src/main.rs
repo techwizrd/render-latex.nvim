@@ -90,7 +90,7 @@ struct Worker {
 const MAX_MEMORY_CACHE_ENTRIES: usize = 256;
 const MAX_DISK_CACHE_ENTRIES: usize = 2048;
 const DISK_PRUNE_INTERVAL: u64 = 32;
-const RENDER_CACHE_VERSION: &str = "ratex-7d9f9a3-cache2";
+const RENDER_CACHE_VERSION: &str = "ratex-505481a-cache2";
 const MAX_CACHED_PNG_BYTES: u64 = 128 * 1024 * 1024;
 
 fn default_true() -> bool {
@@ -532,6 +532,7 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ratex_types::{DisplayItem, DisplayList, PathCommand};
 
     fn render_params(formula: &str) -> RenderParams {
         RenderParams {
@@ -568,6 +569,107 @@ mod tests {
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
         assert!(width > 0);
         assert!(height > 0);
+    }
+
+    #[test]
+    fn renders_text_tags_macros_and_chemistry() {
+        for formula in [
+            r"x=1\tag{Result 12}",
+            r"\def\label{Result}x=1\tag{\label}",
+            r"\ce{H2O}",
+        ] {
+            let png = render_formula(&render_params(formula)).unwrap();
+            let (width, height) = png_dimensions(&png).unwrap();
+            assert!(width > 0 && height > 0, "{formula}");
+        }
+    }
+
+    fn text_display(formula: &str) -> DisplayList {
+        let ast = parse(formula).unwrap();
+        let options = LayoutOptions {
+            style: MathStyle::Text,
+            ..LayoutOptions::default()
+        };
+        let layout_box = layout(&ast, &options);
+        validate_layout(&layout_box).unwrap();
+        to_display_list(&layout_box)
+    }
+
+    #[test]
+    fn vector_arrow_matches_reference_horizontal_position() {
+        let display = text_display(r"\vec{v}");
+        let mut arrow_points = Vec::new();
+        for item in &display.items {
+            if let DisplayItem::Path { x, commands, .. } = item {
+                for command in commands {
+                    let point = match command {
+                        PathCommand::MoveTo { x, .. }
+                        | PathCommand::LineTo { x, .. }
+                        | PathCommand::QuadTo { x, .. }
+                        | PathCommand::CubicTo { x, .. } => Some(*x),
+                        PathCommand::Close => None,
+                    };
+                    if let Some(point) = point {
+                        arrow_points.push(x + point);
+                    }
+                }
+            }
+        }
+        let left = arrow_points.iter().copied().reduce(f64::min).unwrap();
+        let right = arrow_points.iter().copied().reduce(f64::max).unwrap();
+        // KaTeX reference bounds in em; tolerate rounding, not the old 0.018em shift.
+        assert!((left - 0.0814).abs() < 0.003, "arrow left edge: {left}");
+        assert!((right - 0.5230).abs() < 0.003, "arrow right edge: {right}");
+    }
+
+    #[test]
+    fn log_operator_preserves_spacing_before_its_argument() {
+        let display = text_display(r"\log n");
+        let argument_x = display
+            .items
+            .iter()
+            .find_map(|item| match item {
+                DisplayItem::GlyphPath { char_code, x, .. } if *char_code == u32::from('n') => {
+                    Some(*x)
+                }
+                _ => None,
+            })
+            .unwrap();
+        assert!(
+            (argument_x - 1.4592).abs() < 0.002,
+            "argument starts at {argument_x}em"
+        );
+        assert!(
+            (display.width - 2.0597).abs() < 0.002,
+            "operator width: {}em",
+            display.width
+        );
+    }
+
+    #[test]
+    fn radical_bar_is_filled_while_fraction_rules_remain_lines() {
+        let radical = text_display(r"\sqrt{x}");
+        let bar_height = radical
+            .items
+            .iter()
+            .find_map(|item| match item {
+                DisplayItem::Rect { height, .. } => Some(*height),
+                _ => None,
+            })
+            .expect("radical bar must be a filled rectangle");
+        assert!(
+            (bar_height - 0.04).abs() < 1e-9,
+            "radical bar height: {bar_height}"
+        );
+        assert!(
+            !radical
+                .items
+                .iter()
+                .any(|item| matches!(item, DisplayItem::Line { .. }))
+        );
+        let fraction = text_display(r"\frac{1}{2}");
+        assert!(fraction.items.iter().any(|item| matches!(item,
+            DisplayItem::Line { thickness, .. } if *thickness > 0.0)));
     }
 
     #[test]
