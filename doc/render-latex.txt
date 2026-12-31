@@ -285,7 +285,8 @@ image support as supported, unsupported, or unknown. Queries run once during set
 outside rendering and are skipped inside tmux and on Neovim older than 0.12 to
 avoid graphics replies being interpreted as typed input. Known compatible terminals
 still render on older Neovim. Older terminals may render images
-correctly while reporting unknown optional capabilities.
+correctly while reporting unknown optional capabilities. Focused live previews use
+the transient-image hint only with confirmed support.
 
                                           *render-latex-image.cell_width_px*
 `image.cell_width_px`    Fallback terminal cell width in pixels for Kitty

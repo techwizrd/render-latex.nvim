@@ -132,7 +132,7 @@ local function send_batched(data)
   send(data)
 end
 
-local function transmit(img_id, data)
+local function transmit(img_id, data, transient)
   local chunk_size = 4096
   local base64_data = vim.base64.encode(data)
   local pos = 1
@@ -147,6 +147,9 @@ local function transmit(img_id, data)
       control.t = "d"
       control.i = img_id
       control.q = "2"
+      if transient then
+        control.N = "1"
+      end
     end
     send_batched(seq(control, chunk))
     pos = end_pos + 1
@@ -280,10 +283,12 @@ function M.set(data_or_id, opts)
     local entry = {
       opts = vim.deepcopy(opts),
     }
+    local transient = opts.transient
+      and require("render_latex.graphics_capabilities").supports("transient")
     local ok, err = pcall(function()
       entry.img_id = generate_id()
       placement_id = generate_id()
-      transmit(entry.img_id, data_or_id)
+      transmit(entry.img_id, data_or_id, transient)
       place_entry(entry, placement_id, entry.opts)
     end)
     if not ok then

@@ -27,6 +27,7 @@ This project follows a practical changelog format inspired by [Keep a Changelog]
 
 - Added cached Kitty feature diagnostics to status, doctor, and health, with unknown results preserving existing rendering.
 - Added experimental `image.placement = "placeholder"` for concealed equations with confirmed Unicode placeholder and relative-placement support. The default remains absolute placement.
+- Marked focused preview images as transient when the terminal confirms support.
 
 ## 0.1.0-rc5 - 2026-10-17
 

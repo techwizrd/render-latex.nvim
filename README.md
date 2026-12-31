@@ -108,6 +108,9 @@ replies. Known compatible terminals still render normally on those versions.
 Focused live previews and unconcealed equations keep ordinary
 placement. The default remains `placement = "absolute"`.
 
+When the terminal confirms transient-image support, focused live previews carry
+a short-lived usage hint. Other images and the worker's disk cache are unchanged.
+
 If you pin plugin versions, pin the worker release too:
 
 ```lua

@@ -172,6 +172,18 @@ describe("render_latex.kitty_placements", function()
     assert.are.equal(0, #vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, {}))
   end)
 
+  it("limits transient hints to confirmed short-lived images", function()
+    kitty.set("preview", { transient = true })
+    assert.is_nil(table.concat(sent):find("N=1", 1, true))
+    sent = {}
+    status.transient = "supported"
+    kitty.set("preview", { transient = true })
+    assert.is_truthy(sent[1]:find("N=1", 1, true))
+    sent = {}
+    kitty.set("regular", {})
+    assert.is_nil(table.concat(sent):find("N=1", 1, true))
+  end)
+
   it("deletes only owned images and frees their data", function()
     kitty.set("one", {})
     kitty.set("two", {})

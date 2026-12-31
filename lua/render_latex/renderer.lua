@@ -880,6 +880,7 @@ local function update_image(bufnr, winid, equation, meta, backend, window, previ
   }
   local kitty = backend ~= nil and backend == package.loaded["render_latex.image_backends.kitty"]
   if kitty then
+    opts.transient = preview == true
     opts.anchor_buf = false
   end
   local capabilities = require("render_latex.graphics_capabilities")
